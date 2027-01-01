@@ -188,9 +188,9 @@ needs it, and release builds use the release profile.
 
 ## Runner placement
 
-`ci.yml`'s `build-test` and `coverage-main.yml`'s `coverage-upload`, main's
-only cache writer, run on `ubicloud-standard-2`. `runs-on` selects it with the
-runner-selection expression:
+`ci.yml`'s `build-test` and `coverage-main.yml`'s `coverage-baseline` run on
+`ubicloud-standard-2`. `coverage-upload` runs on `ubuntu-latest`. `runs-on`
+selects Ubicloud with the runner-selection expression:
 
 ```yaml
 runs-on: >-
@@ -210,25 +210,26 @@ or Dependabot's pull request therefore restores a hosted cache that main no
 longer refreshes, and a Dependabot pull request builds cold; a second hosted
 writer would pay double on every main push.
 
-The writer sits on Ubicloud because Ubicloud's cache proxy is scoped by ref. A
-pull request's Ubicloud lane reads a warm main scope only when a main job on
-Ubicloud writes it, so a lane can move to Ubicloud only after its main writer
-has.
+`coverage-baseline` sits on Ubicloud because each runner provider keeps its own
+cache store, so the baseline the Ubicloud lane reads must be saved from
+Ubicloud. No job on main writes the compiler cache `make lint` reads, so a pull
+request's first run compiles it all and later pushes to it run warm.
 
 An Ubicloud runner is a self-hosted just-in-time runner, so GitHub's six-hour
 cap for hosted jobs does not bound it and a hung job would hold a billable
 runner. Every job whose `runs-on` can select Ubicloud therefore states its own
-`timeout-minutes`, twice a measured warm Ubicloud run. `build-test` is at 30
-minutes (a warm run took 12.7 min, run 36558912722); `coverage-upload` is at 5
-minutes (its first Ubicloud main run took 2.4 min, run 36556909060).
+`timeout-minutes`. `build-test` is at 30 minutes, twice a warm run of 12.7 min
+(run 36558912722); `coverage-baseline` compiles nothing and is at 15 minutes.
 
-`tests/runner_placement/placement_cases.rs` holds this to the files. It
-evaluates the expression for a push or dispatch, a same-repository pull
-request, a fork and a Dependabot pull request, rejects a literal label,
-inverted arms, another label, another condition, a missing Dependabot arm and
-an actor test, and asserts an exact inventory of the jobs that can land on
-Ubicloud with their ceilings. A change that adds, removes or re-times such a
-job fails it until the inventory is updated in the same commit.
+`tests/runner_placement/placement_cases.rs` holds the ceilings to the files: it
+asserts an exact inventory of the jobs that can land on Ubicloud with their
+ceilings, so a change that adds, removes or re-times such a job fails it until
+the inventory is updated in the same commit. It does not pin runner
+expressions; Concordat's `ubicloud-runner-toggle` rule reads those from the
+workflows.
+
+Setting the repository variable `UBICLOUD_RUNNERS` to `off` sends every
+Ubicloud job to `ubuntu-latest`. While it is unset, nothing changes.
 
 ## Repository layout
 
