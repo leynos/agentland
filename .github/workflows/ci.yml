@@ -20,7 +20,8 @@ jobs:
     # someone else pushes to the branch.
     runs-on: >-
       ${{ (github.event.pull_request.head.repo.fork
-      || github.event.pull_request.user.login == 'dependabot[bot]')
+      || github.event.pull_request.user.login == 'dependabot[bot]'
+      || vars.UBICLOUD_RUNNERS == 'off')
       && 'ubuntu-latest' || 'ubicloud-standard-2' }}
     # An Ubicloud runner is a self-hosted just-in-time runner with no
     # six-hour hosted cap, so the job states its own ceiling: twice the
@@ -66,7 +67,7 @@ jobs:
         with:
           globs: '**/*.md'
       - name: Install the Whitaker Dylint suite
-        uses: leynos/shared-actions/.github/actions/install-whitaker@cf35217c1372ad9ab76a841fb642b84ee3b98da7
+        uses: leynos/shared-actions/.github/actions/install-whitaker@66f936f1cafbddc24cb19587aebdc7f4c8dbd555
         with:
           # Cranelift is an opt-in backend, and the lint suite's toolchain
           # keeps rustc-codegen-cranelift so the opt-in works there too.
